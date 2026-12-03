@@ -40,6 +40,23 @@ Output:  M1 1 2 0 0 model
          V2 2 0 1
 ```
 
+```text
+Prompt:  "Design a differential amplifier with an NMOS input pair, a PMOS
+          current-mirror load and an NMOS tail current source"
+
+Output:  M1 1 2 3 0 model
+         M2 1 1 4 4 model
+         M3 5 6 3 0 model
+         M4 5 1 4 4 model
+         M5 3 7 0 0 model
+         V1 4 0 1
+         V2 2 0 1
+         V3 7 0 1
+         V4 6 0 1
+```
+
+Here M1 and M3 form the NMOS input pair, sharing source node 3. M5 is the tail current source. M2 (diode-connected) and M4 form the PMOS current-mirror load. V1 is the supply, V2 and V4 drive the inputs, and V3 biases the tail.
+
 ### Highlights
 
 - 🗂️ **Dataset:** 31,341 analog netlist / natural-language description pairs, extracted from 62 textbooks and checked with ngspice. It is the largest annotated analog netlist dataset to date.
