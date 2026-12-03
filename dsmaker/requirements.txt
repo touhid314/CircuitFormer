@@ -1,0 +1,24 @@
+# --- pipeline/ (building the dataset) ---
+pdf2image              # needs poppler (apt install poppler-utils, or tools/local_poppler)
+opencv-python-headless
+doclayout-yolo
+torch
+torchvision
+ultralytics
+google-genai           # Gemini, for ckt2nl.py (needs GOOGLE_API_KEY in dsmaker/.env)
+python-dotenv
+pillow
+huggingface_hub
+# fig2ckt.py also needs a local Ollama server with gemma3:4b (not a pip package)
+
+# --- checks/ ---
+networkx               # check_topology.py
+
+# --- manual_audit/ ---
+reportlab              # render_manual_check_pdf.py
+
+# --- experiments/ (optional) ---
+openai                 # ckt2nl_multimodel.py (GPT models)
+pytesseract            # analog_genie_data_extractor.py (also needs tesseract-ocr)
+pandas
+numpy

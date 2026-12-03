@@ -1,0 +1,17 @@
+{
+  "timestamp": "2026-01-21T19:47:33.938017",
+  "training_parameters": {
+    "vocab_size": 256,
+    "min_frequency": 2,
+    "min_gain": 1,
+    "max_arity": 4,
+    "data_path": "data/ckt_dataset/sim_valid_filtered_index.jsonl",
+    "num_files": 18011,
+    "limit": null
+  },
+  "output": {
+    "vocab_size_actual": 256,
+    "num_rules": 162,
+    "macro_budget": 162
+  }
+}

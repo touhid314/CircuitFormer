@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.vscode/
+
+# virtual environments
+.venv*/
+venv*/
+
+# secrets (copy .env.example to .env)
+.env
+.env.*
+!.env.example
+
+# model weights (download from Hugging Face)
+*.pt
+*.pth
+*.bin
+*.safetensors
+models/
+
+# data: only the CircuitBench test sets are in the repo;
+# the training dataset is on Hugging Face
+data/*
+!data/circuitbench100/
+
+# training runs, evaluations and scratch output
+outputs/
+results/
+runs/
+hf_upload/
