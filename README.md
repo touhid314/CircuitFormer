@@ -31,12 +31,13 @@
 </p>
 
 ```text
-Prompt:  "common-source amplifier with resistive load"
+Prompt:  "Design a common-source amplifier with resistive load"
 
-Output:  R1 1 2 1
-         M1 2 3 0 0 model
-         V1 1 0 1
-         V2 3 0 1
+Output:  M1 1 2 0 0 model
+         R1 3 1 1
+         C1 1 0 1
+         V1 3 0 1
+         V2 2 0 1
 ```
 
 ### Highlights
@@ -109,7 +110,7 @@ hf download touhid314/circuitformer --local-dir checkpoints/circuitformer
 
 python3 -m src.inference \
     --model_path checkpoints/circuitformer/model.safetensors \
-    --instruction "common-source amplifier with resistive load"
+    --instruction "Design a common-source amplifier with resistive load"
 ```
 
 The model size, text encoder and CKT vocabulary are read from the files next to `model.safetensors`. Useful options:
