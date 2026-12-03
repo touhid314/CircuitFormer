@@ -8,14 +8,12 @@
 
 University of Florida
 
-**AAAI 2027**
+*The 41st AAAI Conference on Artificial Intelligence (AAAI-27)*
 
 [![arXiv](https://img.shields.io/badge/arXiv-2605.05773-b31b1b.svg?logo=arxiv&logoColor=white)](https://arxiv.org/abs/2605.05773)
-[![AAAI 2027](https://img.shields.io/badge/AAAI-2027-1f6feb.svg)](https://aaai.org/conference/aaai/)
 [![Model](https://img.shields.io/badge/%F0%9F%A4%97%20Model-CircuitFormer--0.5B-ffcc4d.svg)](https://huggingface.co/touhid314/circuitformer)
 [![Dataset](https://img.shields.io/badge/%F0%9F%A4%97%20Dataset-CircuitFormer%20Dataset-ff9d00.svg)](https://huggingface.co/datasets/touhid314/cktformer-dataset)
 [![License](https://img.shields.io/badge/License-Apache%202.0-green.svg)](LICENSE)
-[![Python](https://img.shields.io/badge/Python-3.10%2B-3776ab.svg?logo=python&logoColor=white)](https://www.python.org/)
 
 </div>
 
