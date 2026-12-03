@@ -28,7 +28,7 @@ University of Florida
 
 ## ✨ Overview
 
-**CircuitFormer** is an encoder-decoder transformer that generates **SPICE netlists for analog circuits from a natural-language description**. Circuits are tokenized separately from natural language with **CKT (Circuit Tokenizer)**, a graph tokenizer that mines frequent subcircuits and turns them into tokens.
+**CircuitFormer** is a circuit-native transformer that generates **SPICE netlists for analog circuits from a natural-language description**. Circuits are tokenized separately from natural language with **CKT (Circuit Tokenizer)**, a graph tokenizer that mines frequent subcircuits and turns them into tokens.
 
 <p align="center">
   <img src="assets/architecture.png" width="360" alt="CircuitFormer architecture: an sBERT encoder reads the prompt, a decoder with cross-attention emits CKT tokens, and the CKT detokenizer turns them into a netlist">
