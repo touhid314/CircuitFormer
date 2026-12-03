@@ -74,12 +74,6 @@ Output:  R1 1 2 1
 | **CKT, optimal vocab** | **512** | **2.54** | **57.1%** |
 | CKT, max vocab | 5139 | 3.16 | 65.5% |
 
-<p align="center">
-  <img src="assets/vocab_performance.png" width="480" alt="Success rate peaks at 83% with a 512-token CKT vocabulary">
-  <br>
-  <em>Success rate peaks with a CKT vocabulary of 512 tokens.</em>
-</p>
-
 See the [paper](https://arxiv.org/abs/2605.05773) for the full evaluation and ablations.
 
 ---
@@ -232,8 +226,6 @@ CircuitFormer/
 ---
 
 ## 📖 Citation
-
-If you find CircuitFormer useful in your research, please cite:
 
 ```bibtex
 @misc{islam2026circuitformer,
