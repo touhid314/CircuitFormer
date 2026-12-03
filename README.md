@@ -4,10 +4,6 @@
 
 ### A Circuit Language Model for Analog Topology Design from Natural Language Prompt
 
-**Md Touhidul Islam · Sujan Kumar Saha · Farimah Farahmandi**
-
-University of Florida
-
 *The 41st AAAI Conference on Artificial Intelligence (AAAI-27)*
 
 [![arXiv](https://img.shields.io/badge/arXiv-2605.05773-b31b1b.svg?logo=arxiv&logoColor=white)](https://arxiv.org/abs/2605.05773)
