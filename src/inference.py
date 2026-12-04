@@ -26,29 +26,39 @@ from src.tokenizer.CKT.CKT import CKT
 from src.models.warm_start_model import get_phase2_model
 from src.training.train_phase1_decoder import load_ckt_vocab, CKTWrapper
 from src.utils.model_config import resolve_model_config
+from src.tokenizer.BPE.BPEWrapper import BPEWrapper
 
 def run_inference(args):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Using device: {device}")
     
     cfg = resolve_model_config(args.model_path, dim=args.dim, layers=args.layers,
-                               encoder_model=args.encoder_model, vocab_dir=args.vocab_dir)
-    if cfg["vocab_dir"] is None:
-        raise FileNotFoundError("No CKT vocab found next to the checkpoint; pass --vocab_dir")
+                               encoder_model=args.encoder_model, vocab_dir=args.vocab_dir,
+                               decoder_tokenizer=args.decoder_tokenizer)
+    # 'ckt' (default) or, for the BPE baseline, 'bpe'/'o200k_base'/path to tokenizer.json
+    is_bpe = cfg["decoder_tokenizer"] != "ckt"
 
     # 1. Setup Tokenizers
     en_tokenizer = AutoTokenizer.from_pretrained(cfg["encoder_model"])
-    
-    vocab_path = cfg["vocab_dir"] / "vocab_ids.json"
-    rules_path = cfg["vocab_dir"] / "rules.txt"
-    
-    ckt = CKT()
-    if rules_path.exists():
-        ckt.load_rules(rules_path)
-    
-    tok2id = load_ckt_vocab(vocab_path)
-    id2tok = {v: k for k, v in tok2id.items()}
-    vocab_size = len(tok2id)
+
+    if is_bpe:
+        tok_name = "o200k_base" if cfg["decoder_tokenizer"] == "bpe" else cfg["decoder_tokenizer"]
+        bpe = BPEWrapper(tok_name)
+        tok2id = {"<PAD>": bpe.pad_token_id, "<BOS>": bpe.bos_token_id, "<EOS>": bpe.eos_token_id}
+        vocab_size = bpe.vocab_size
+    else:
+        if cfg["vocab_dir"] is None:
+            raise FileNotFoundError("No CKT vocab found next to the checkpoint; pass --vocab_dir")
+        vocab_path = cfg["vocab_dir"] / "vocab_ids.json"
+        rules_path = cfg["vocab_dir"] / "rules.txt"
+
+        ckt = CKT()
+        if rules_path.exists():
+            ckt.load_rules(rules_path)
+
+        tok2id = load_ckt_vocab(vocab_path)
+        id2tok = {v: k for k, v in tok2id.items()}
+        vocab_size = len(tok2id)
     
     # 2. Load Model
     model = get_phase2_model(
@@ -103,8 +113,16 @@ def run_inference(args):
     )
     
     gen_ids_list = gen_ids[0].tolist()
-    
-    # Detokenize
+
+    if is_bpe:
+        netlist = bpe.decode(gen_ids_list)
+        for special in ("<BOS>", "<EOS>", "<PAD>"):
+            netlist = netlist.replace(special, "")
+        print("\n--- Generated Netlist ---")
+        print(netlist.strip())
+        return
+
+    # Detokenize (CKT)
     tokens = []
     for i in gen_ids_list:
         tok = id2tok.get(i, "")
@@ -137,6 +155,7 @@ if __name__ == '__main__':
     parser.add_argument("--layers", type=int, default=None, help="Number of decoder layers (default: from config_finetune.json)")
     parser.add_argument("--encoder_model", type=str, default=None, help="Encoder HF model ID (default: from config_finetune.json)")
     parser.add_argument("--vocab_dir", type=str, default=None, help="CKT vocab directory (default: vocab/ next to the checkpoint)")
+    parser.add_argument("--decoder_tokenizer", type=str, default=None, help="'ckt', 'bpe' or a tokenizer.json path (default: from config_finetune.json)")
     
     args = parser.parse_args()
     
