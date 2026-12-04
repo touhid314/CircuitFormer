@@ -11,6 +11,10 @@
 [![Dataset](https://img.shields.io/badge/%F0%9F%A4%97%20Dataset-CircuitFormer%20Dataset-ff9d00.svg)](https://huggingface.co/datasets/touhid314/cktformer-dataset)
 [![License](https://img.shields.io/badge/License-Apache%202.0-green.svg)](LICENSE)
 
+**Md Touhidul Islam, Sujan Kumar Saha, Farimah Farahmandi**
+
+[📄 PDF](https://arxiv.org/pdf/2605.05773) | [📖 Citation](#-citation)
+
 </div>
 
 ---
