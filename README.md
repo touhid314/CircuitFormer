@@ -245,6 +245,8 @@ CircuitFormer/
 
 ## 📖 Citation
 
+CircuitFormer has been accepted to AAAI 2027. Until the proceedings are published, please cite the arXiv preprint:
+
 ```bibtex
 @misc{islam2026circuitformer,
   title         = {{CircuitFormer}: A Circuit Language Model for Analog Topology Design from Natural Language Prompt},
