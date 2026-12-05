@@ -9,7 +9,7 @@ I will give you a list of raw circuit and reconstructed circuit. for each case c
 
 usage for test set: 
 python src/tokenizer/CKT/CKT_eval.py \
-    --input data/circuitbench100/test_set.json \
+    --input data/circuitbench100/assertions/cktbench100_with_assertions.json \
     --vocab_dir src/tokenizer/CKT/vocab_8000
 
 usage for single file:
@@ -20,7 +20,6 @@ python src/tokenizer/CKT/CKT_eval.py \
 
 from __future__ import annotations
 import sys
-import os
 from pathlib import Path
 import json
 
@@ -32,7 +31,26 @@ from src.tokenizer.CKT.CKT import CKT
 
 import argparse
 
-def evaluate_files(test_files, rules_path):
+def read_netlists(input_path):
+    if input_path.suffix.lower() != '.json':
+        yield input_path.name, input_path.read_text(encoding='utf-8')
+        return
+
+    data = json.loads(input_path.read_text(encoding='utf-8'))
+    for entry in data:
+        cid = entry.get('id')
+        netlist = entry.get('ground_truth')
+        if isinstance(netlist, str) and netlist.strip():
+            yield f'Circuit {cid}', netlist
+        elif cid is not None:
+            path = Path('data/ckt_dataset/netlists') / f'{cid}.cir'
+            if path.is_file():
+                yield path.name, path.read_text(encoding='utf-8')
+            else:
+                print(f'Skipping missing: {path}')
+
+
+def evaluate_netlists(netlists, rules_path):
     print("Running API Verification Suite...")
 
     # Initialize tokenizer and load rules once
@@ -48,17 +66,11 @@ def evaluate_files(test_files, rules_path):
     total_ratio = 0.0
     valid_count = 0
 
-    for fpath in test_files:
-        p = Path(fpath)
-        if not p.exists():
-             print(f"Skipping missing: {fpath}")
-             continue
-        
+    for label, raw_netlist in netlists:
         print(f"\n{'='*60}")
-        print(f"File: {p.name}")
+        print(label)
         print(f"{'='*60}")
 
-        raw_netlist = p.read_text()
         print("=== Original ===")
         print(raw_netlist.strip())
         
@@ -102,7 +114,7 @@ def evaluate_files(test_files, rules_path):
 def main():
     parser = argparse.ArgumentParser(description="Evaluate CKT Tokenizer on Netlists.")
     parser.add_argument("--input", type=str, required=True, 
-                        help="Path to a single .cir netlist OR a test_set.json file.")
+                        help="Path to a single .cir netlist or a benchmark JSON file.")
     parser.add_argument("--vocab_dir", type=str, default=None, 
                         help="Directory containing rules.txt. Defaults to relative path.")
     
@@ -120,31 +132,7 @@ def main():
         print(f"Error: Input file not found: {input_path}")
         return
 
-    test_files = []
-    
-    # Handle Input Type
-    if input_path.suffix == '.json':
-        print(f"Loading test set from JSON: {input_path}")
-        NETLIST_DIR = "data/ckt_dataset/netlists" # Default or derive?
-        # Maybe derive from json path input_path.parent / "netlists" if standard structure?
-        # But stick to the hardcoded/known path or maybe args.netlist_dir?
-        # User prompt didn't specifying netlist dir arg, but previously used hardcoded.
-        # I'll preserve the hardcoded netlist dir for now but warn if missing.
-        
-        with open(input_path, 'r') as f:
-            data = json.load(f)
-            
-        for entry in data:
-            cid = entry.get("id")
-            if cid:
-                # Assuming .cir extension based on typical dataset structure check
-                p = Path(NETLIST_DIR) / f"{cid}.cir"
-                test_files.append(str(p))
-    else:
-        # Assume single file
-        test_files.append(str(input_path))
-
-    evaluate_files(test_files, rules_path)
+    evaluate_netlists(read_netlists(input_path), rules_path)
 
 if __name__ == "__main__":
     main()

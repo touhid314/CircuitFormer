@@ -12,7 +12,7 @@ except ImportError:
     sys.exit(1)
 
 def main():
-    json_path = Path("data/circuitbench100/test_set.json")
+    json_path = Path("data/circuitbench100/assertions/cktbench100_with_assertions.json")
     rules_path = Path("outputs/checkpoint2_2/vocab/rules.txt")
     
     if not json_path.exists():

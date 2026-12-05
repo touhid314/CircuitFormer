@@ -150,9 +150,7 @@ hf download touhid314/cktformer-dataset --repo-type dataset --local-dir data/ckt
 
 The models are trained on `sim_valid_filtered_index.jsonl`: 18,011 circuits that pass ngspice simulation and contain no subcircuit (`X`) instances.
 
-The **CircuitBench** test sets are in this repo under [`data/circuitbench100/`](data/circuitbench100/):
-- `CircuitBench100.json`: the main 100-item benchmark.
-- the AAAI-27 version.
+The [CircuitBench-100 benchmark](data/circuitbench100/assertions/cktbench100_with_assertions.json) contains the 100 prompts, reference netlists, and structural assertions. See the [benchmark guide](data/circuitbench100/README.md) for evaluation commands.
 
 ### How the dataset was built
 
@@ -204,7 +202,7 @@ More detail is in [`docs/training.md`](docs/training.md).
 # 1. Generate a netlist for every CircuitBench-100 prompt
 python3 -m src.evaluation.eval_warm_start \
     --model_path checkpoints/circuitformer/model.safetensors \
-    --test_file data/circuitbench100/test_set.json \
+    --test_file data/circuitbench100/assertions/cktbench100_with_assertions.json \
     --output outputs/eval.txt
 
 # 2. Functional success: grade the predictions with an LLM judge (needs GOOGLE_API_KEY in .env)

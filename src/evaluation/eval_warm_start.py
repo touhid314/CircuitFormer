@@ -8,14 +8,14 @@ Usage Examples:
    python3 -m src.evaluation.eval_warm_start \
      --model_path outputs/checkpoint6_noAugment/phase2_last.pt \
      --layers 24 --dim 1020 \
-     --test_file data/circuitbench100/test_set.json \
+     --test_file data/circuitbench100/assertions/cktbench100_with_assertions.json \
      --vocab_path outputs/checkpoint6_noAugment/vocab
 
 large encoder model:
 python3 -m src.evaluation.eval_warm_start \
      --model_path outputs/checkpoint5_512/phase2_finetuned_best.pt \
      --layers 32 --dim 1200 \
-     --test_file data/circuitbench100/test_set.json \
+     --test_file data/circuitbench100/assertions/cktbench100_with_assertions.json \
      --vocab_path outputs/checkpoint5_512/vocab
      --encoder_model "BAAI/bge-large-en-v1.5"
 
@@ -229,7 +229,7 @@ def evaluate(args):
         gen_kwargs["eos_token_id"] = tok2id.get("<EOS>", 1)
         gen_kwargs["pad_token_id"] = tok2id.get("<PAD>", 4)
 
-        with open(args.test_file, 'r') as f:
+        with open(args.test_file, encoding='utf-8') as f:
             test_data = json.load(f)
             
         if args.limit:
