@@ -8,14 +8,14 @@ Usage Examples:
    python3 -m src.evaluation.eval_warm_start \
      --model_path outputs/checkpoint6_noAugment/phase2_last.pt \
      --layers 24 --dim 1020 \
-     --test_file data/circuitbench100/assertions/cktbench100_with_assertions.json \
+     --test_file data/circuitbench100/CircuitBench100.json \
      --vocab_path outputs/checkpoint6_noAugment/vocab
 
 large encoder model:
 python3 -m src.evaluation.eval_warm_start \
      --model_path outputs/checkpoint5_512/phase2_finetuned_best.pt \
      --layers 32 --dim 1200 \
-     --test_file data/circuitbench100/assertions/cktbench100_with_assertions.json \
+     --test_file data/circuitbench100/CircuitBench100.json \
      --vocab_path outputs/checkpoint5_512/vocab
      --encoder_model "BAAI/bge-large-en-v1.5"
 

@@ -1,4 +1,0 @@
-The total number of characters in 
-dsmaker\ckt_dataset\test_set_topology_only_GT.txt
-, ignoring empty lines, is 4713.
-

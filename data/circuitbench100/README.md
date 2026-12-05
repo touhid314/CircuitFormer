@@ -1,21 +1,24 @@
-# CircuitBench
+# CircuitBench-100
 
-Text-to-netlist benchmark for CircuitFormer. Every item is an LLM-paraphrased
-circuit request plus the ground-truth SPICE netlist from `ckt_dataset`.
-Predictions are scored by an LLM judge for topological correctness
-(`src/evaluation/eval_grader.py`).
+| File | Purpose |
+| --- | --- |
+| [CircuitBench100.json](CircuitBench100.json) | 100 circuit prompts and reference SPICE netlists |
+| [cktbench100_with_assertions.json](cktbench100_with_assertions.json) | The same 100 cases with structural assertions |
+| [assertion_checker.py](assertion_checker.py) | Deterministic topology evaluator |
+| [llm_judge.py](llm_judge.py) | LLM grading for saved prediction files |
 
-The [CircuitBench-100 file](assertions/cktbench100_with_assertions.json) contains
-all 100 cases with IDs, prompts, reference netlists, and structural assertions.
+Run these commands from the repository root.
 
-## Structural assertion checker
-
-The [checker](assertions/assertion_checker.py) loads this file by default.
-See the [checker guide](aaai2027/README_assertion_checker.md) for commands and scope.
-
-## Usage
 ```bash
-python3 -m src.evaluation.eval_warm_start --model_path <ckpt> --test_file data/circuitbench100/assertions/cktbench100_with_assertions.json ...
-python3 -m src.benchmark.benchmark_baselines --model gpt-4.1
+# Check one generated netlist for case 5.
+python data/circuitbench100/assertion_checker.py --id 5 --netlist generated.cir
+
+# Check the 100 reference netlists.
+python data/circuitbench100/assertion_checker.py --self-test
+
+# Grade the prediction file produced by the inference or baseline runner.
+python data/circuitbench100/llm_judge.py --eval_file outputs/eval.txt
 ```
-Results are reported in the paper.
+
+The LLM judge uses the project's configured model credentials. Use `--model`
+to select the judge model. The assertion evaluator checks topology locally.

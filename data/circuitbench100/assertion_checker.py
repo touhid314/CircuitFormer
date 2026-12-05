@@ -44,8 +44,6 @@ import json
 import os
 import re
 import sys
-from _checker.netlist_hierarchy import NetlistError, expand
-from _checker.structural_checks import closed_network, lc_ladder
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_TESTSET = os.path.join(HERE, "cktbench100_with_assertions.json")
@@ -55,6 +53,294 @@ GROUND = "0"
 NPN_PARTS = {"2N2222", "2N3904", "BC108", "BC547", "BF173", "BC547B", "QNPN", "NPN"}
 PNP_PARTS = {"2N2907", "2N3906", "BC557", "BC557B", "BC177", "QPNP", "PNP"}
 
+
+# Subcircuit expansion
+
+class NetlistError(ValueError):
+    pass
+
+
+def pin_indices(device, declarations):
+    args = device.raw.split()[1:]
+    kind = device.dtype
+    if kind == 'K':
+        return []
+    if kind in 'MQJZST':
+        count = 4 if kind in 'MST' else 3
+        if kind == 'Q' and len(args) > 4 and args[4] in declarations:
+            count = 4
+        return list(range(count))
+    if kind in 'EG':
+        poly = re.fullmatch(r'POLY\((\d+)\)', args[2])
+        return ([0, 1] + list(range(3, 3 + 2 * int(poly[1])))
+                if poly else list(range(4)))
+    return [0, 1]
+
+
+def expand(lines, parse_flat, model_types, make_device):
+    """Expand X instances with lexical definitions, private nodes and names.
+
+    If no top-level devices exist, one unreferenced definition is accepted as
+    the requested reusable circuit. Multiple unrelated roots are ambiguous.
+    """
+    root = {'name': '<ROOT>', 'ports': [], 'lines': [], 'defs': {}, 'parent': None}
+    scope = root
+    globals_ = {'0'}
+    in_control = False
+    for original in lines:
+        tokens = original.upper().split()
+        if not tokens:
+            continue
+        command = tokens[0]
+        if command == '.CONTROL':
+            in_control = True
+            continue
+        if command == '.ENDC':
+            in_control = False
+            continue
+        if in_control:
+            continue
+        if command in ('.IF', '.ELSEIF', '.ELSE', '.ENDIF', '.FOR', '.ENDFOR', '.WHILE', '.ENDW'):
+            raise NetlistError('unsupported topology-generating directive ' + command)
+        if command == '.SUBCKT':
+            if len(tokens) < 2 or tokens[1] in scope['defs']:
+                raise NetlistError('missing or duplicate subcircuit name')
+            ports = []
+            for token in tokens[2:]:
+                if '=' in token or token == 'PARAMS:':
+                    break
+                ports.append(token)
+            if len(ports) != len(set(ports)):
+                raise NetlistError('duplicate subcircuit port')
+            child = {'name': tokens[1], 'ports': ports, 'lines': [],
+                     'defs': {}, 'parent': scope}
+            scope['defs'][child['name']] = child
+            scope = child
+        elif command == '.ENDS':
+            if scope is root or (len(tokens) > 1 and tokens[1] != scope['name']):
+                raise NetlistError('unmatched .ENDS')
+            scope = scope['parent']
+        elif command == '.END':
+            if scope is not root:
+                raise NetlistError('.END inside subcircuit')
+            break
+        elif command == '.GLOBAL':
+            globals_.update(tokens[1:])
+        else:
+            scope['lines'].append(original)
+    if scope is not root:
+        raise NetlistError('unterminated subcircuit ' + scope['name'])
+
+    def declarations(s):
+        result = declarations(s['parent']) if s['parent'] else {}
+        result.update(model_types(s['lines']))
+        return result
+
+    def instance(line):
+        words = line.upper().split()
+        if not words or not words[0].startswith('X'):
+            return None
+        positional = []
+        for word in words[1:]:
+            if '=' in word or word == 'PARAMS:':
+                break
+            positional.append(word)
+        if not positional:
+            raise NetlistError('missing subcircuit target: ' + words[0])
+        return words[0], positional[:-1], positional[-1]
+
+    def lookup(s, name):
+        while s:
+            if name in s['defs']:
+                return s['defs'][name]
+            s = s['parent']
+        raise NetlistError('undefined subcircuit ' + name)
+
+    def contents(s):
+        models = declarations(s)
+        devices = parse_flat(s['lines'], models)
+        instances = [x for line in s['lines'] if (x := instance(line))]
+        names = [d.name for d in devices] + [x[0] for x in instances]
+        if len(names) != len(set(names)):
+            raise NetlistError('duplicate device instance in scope ' + s['name'])
+        return devices, instances, models
+
+    output = []
+
+    def visit(s, prefix, ports, active):
+        if id(s) in active or len(active) >= 64:
+            raise NetlistError('recursive or excessively deep subcircuit ' + s['name'])
+        active = active | {id(s)}
+        devices, instances, models = contents(s)
+
+        def net(name):
+            if name in globals_:
+                return name
+            return ports.get(name, prefix + name)
+
+        for device in devices:
+            tokens = device.raw.split()
+            tokens[0] = prefix + device.name
+            for i in pin_indices(device, models):
+                if i + 1 >= len(tokens):
+                    raise NetlistError('incomplete terminals: ' + device.name)
+                tokens[i + 1] = net(tokens[i + 1])
+            if device.dtype in 'FH':
+                tokens[3] = prefix + tokens[3]
+            elif device.dtype == 'K':
+                tokens[1:3] = [prefix + name for name in tokens[1:3]]
+            output.append(make_device(tokens[0], device.dtype,
+                                      [net(n) for n in device.nets], device.model,
+                                      ' '.join(tokens), device.model_type))
+            if len(output) > 100000:
+                raise NetlistError('expanded circuit exceeds 100000 devices')
+        for name, nodes, target in instances:
+            definition = lookup(s, target)
+            if len(nodes) != len(definition['ports']):
+                raise NetlistError('subcircuit port count mismatch: ' + name)
+            visit(definition, prefix + name + '::',
+                  dict(zip(definition['ports'], map(net, nodes))), active)
+
+    devices, instances, _ = contents(root)
+    if not devices and not instances and root['defs']:
+        referenced = set()
+        for definition in root['defs'].values():
+            for line in definition['lines']:
+                inst = instance(line)
+                if inst:
+                    referenced.add(inst[2])
+        choices = [s for name, s in root['defs'].items() if name not in referenced]
+        if len(choices) != 1:
+            raise NetlistError('ambiguous or recursive standalone subcircuits; provide a top-level X instance')
+        definition = choices[0]
+        visit(definition, definition['name'] + '::',
+              {port: port for port in definition['ports']}, set())
+    else:
+        visit(root, '', {}, set())
+    return output
+
+
+# Structural graph checks
+
+def signal_components(devices, return_node='0'):
+    incidence = {}
+    for d in devices:
+        for n in set(d.nets) - {return_node}:
+            incidence.setdefault(n, set()).add(d)
+    pending = set(devices)
+    while pending:
+        component = {pending.pop()}
+        frontier = list(component)
+        while frontier:
+            d = frontier.pop()
+            for n in set(d.nets) - {return_node}:
+                joined = pending & incidence[n]
+                pending -= joined
+                component |= joined
+                frontier.extend(joined)
+        yield component
+
+
+def cyclic_branches(devices):
+    """Keep edges with an alternate endpoint path; parallel edges stay distinct."""
+    adjacency = {}
+    for edge in devices:
+        a, b = edge.nets
+        adjacency.setdefault(a, []).append((b, edge))
+        adjacency.setdefault(b, []).append((a, edge))
+    cyclic = set()
+    for edge in devices:
+        start, end = edge.nets
+        reached, pending = {start}, [start]
+        while pending and end not in reached:
+            for neighbor, other in adjacency[pending.pop()]:
+                if other is not edge and neighbor not in reached:
+                    reached.add(neighbor)
+                    pending.append(neighbor)
+        if end in reached:
+            cyclic.add(edge)
+    return cyclic
+
+
+def closed_network(devices, minimum):
+    branches = {d for d in devices if d.dtype in minimum and len(set(d.nets)) == 2}
+    for component in signal_components(cyclic_branches(branches)):
+        if all(sum(d.dtype == kind for d in component) >= n for kind, n in minimum.items()):
+            return True
+    return False
+
+
+def lc_ladder(devices, order=None, series_start_load=False):
+    """Check the entire R/L/C-connected low-pass ladder section.
+
+    L branches form a simple path; every inner path node has one shunt C,
+    endpoints have zero or one shunt C. R terminations are allowed. Reactive
+    elements in separate networks sharing only the return are not counted.
+    """
+    branches = {d for d in devices if d.dtype in 'RLC' and len(set(d.nets)) == 2}
+    returns = {n for d in branches if d.dtype == 'C' for n in d.nets}
+    for ret in returns:
+        for component in signal_components(branches, ret):
+            inductors = [d for d in component if d.dtype == 'L']
+            capacitors = [d for d in component if d.dtype == 'C']
+            if not inductors or not capacitors:
+                continue
+            count = len(inductors) + len(capacitors)
+            if order is not None and count != order:
+                continue
+            if series_start_load and count % 2 != 1:
+                continue
+            path = {}
+            for d in inductors:
+                a, b = d.nets
+                path.setdefault(a, []).append(b)
+                path.setdefault(b, []).append(a)
+            if ret in path or len(path) != len(inductors) + 1:
+                continue
+            ends = [n for n, neighbors in path.items() if len(neighbors) == 1]
+            if len(ends) != 2 or any(len(ns) not in (1, 2) for ns in path.values()):
+                continue
+            visited, pending = set(), [ends[0]]
+            while pending:
+                n = pending.pop()
+                if n not in visited:
+                    visited.add(n)
+                    pending.extend(path[n])
+            if visited != set(path):
+                continue
+            shunts = {n: 0 for n in path}
+            for d in capacitors:
+                other = set(d.nets) - {ret}
+                if ret not in d.nets or len(other) != 1 or not other <= path.keys():
+                    break
+                shunts[next(iter(other))] += 1
+            else:
+                if any(shunts[n] != 1 for n in path if n not in ends):
+                    continue
+                if any(shunts[n] > 1 for n in ends):
+                    continue
+                if series_start_load:
+                    if any(shunts[n] for n in ends):
+                        continue
+                    # Permit one or multiple series load resistors, but no
+                    # shortcut through the other ladder nodes or sources.
+                    resistors = [d for d in component if d.dtype == 'R']
+                    loaded = False
+                    for endpoint in ends:
+                        reached, frontier = {endpoint}, [endpoint]
+                        while frontier:
+                            n = frontier.pop()
+                            for d in resistors:
+                                if n in d.nets:
+                                    for other in set(d.nets) - reached:
+                                        if other not in path or other == endpoint:
+                                            reached.add(other)
+                                            frontier.append(other)
+                        loaded |= ret in reached
+                    if not loaded:
+                        continue
+                return True
+    return False
 
 # ----------------------------------------------------------------------------
 # Netlist parsing

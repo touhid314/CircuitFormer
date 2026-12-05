@@ -9,7 +9,7 @@ I will give you a list of raw circuit and reconstructed circuit. for each case c
 
 usage for test set: 
 python src/tokenizer/CKT/CKT_eval.py \
-    --input data/circuitbench100/assertions/cktbench100_with_assertions.json \
+    --input data/circuitbench100/CircuitBench100.json \
     --vocab_dir src/tokenizer/CKT/vocab_8000
 
 usage for single file:

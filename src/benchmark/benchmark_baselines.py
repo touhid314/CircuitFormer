@@ -89,7 +89,7 @@ def process_sample(args_tuple):
 
 def main():
     parser = argparse.ArgumentParser(description="Benchmark Baseline LLMs on CKT Dataset")
-    parser.add_argument("--test_file", type=str, default="data/circuitbench100/assertions/cktbench100_with_assertions.json", help="Path to the benchmark JSON file")
+    parser.add_argument("--test_file", type=str, default="data/circuitbench100/CircuitBench100.json", help="Path to the benchmark JSON file")
     parser.add_argument("--model", type=str, default="gpt-oss-120b", help="Model name to benchmark (must be compatible with LLM_Model wrapper, e.g. starts with gpt-)")
     parser.add_argument("--grader_model", type=str, default="gemini-2.0-flash-exp", help="Model to use for grading the output")
     parser.add_argument("--limit", type=int, default=None, help="Limit number of test samples")

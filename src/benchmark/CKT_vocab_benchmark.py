@@ -12,7 +12,7 @@ except ImportError:
     sys.exit(1)
 
 def count_tokens(vocab_dir):
-    json_path = Path("data/circuitbench100/assertions/cktbench100_with_assertions.json")
+    json_path = Path("data/circuitbench100/CircuitBench100.json")
     rules_path = Path(vocab_dir) / "rules.txt"
     
     if not json_path.exists():

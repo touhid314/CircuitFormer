@@ -150,7 +150,7 @@ hf download touhid314/cktformer-dataset --repo-type dataset --local-dir data/ckt
 
 The models are trained on `sim_valid_filtered_index.jsonl`: 18,011 circuits that pass ngspice simulation and contain no subcircuit (`X`) instances.
 
-The [CircuitBench-100 benchmark](data/circuitbench100/assertions/cktbench100_with_assertions.json) contains the 100 prompts, reference netlists, and structural assertions. See the [benchmark guide](data/circuitbench100/README.md) for evaluation commands.
+The [CircuitBench-100 benchmark](data/circuitbench100/CircuitBench100.json) contains 100 circuit prompts and reference netlists. The [benchmark folder](data/circuitbench100/) also includes the structural assertions, evaluator, and LLM judge.
 
 ### How the dataset was built
 
@@ -202,11 +202,11 @@ More detail is in [`docs/training.md`](docs/training.md).
 # 1. Generate a netlist for every CircuitBench-100 prompt
 python3 -m src.evaluation.eval_warm_start \
     --model_path checkpoints/circuitformer/model.safetensors \
-    --test_file data/circuitbench100/assertions/cktbench100_with_assertions.json \
+    --test_file data/circuitbench100/CircuitBench100.json \
     --output outputs/eval.txt
 
 # 2. Functional success: grade the predictions with an LLM judge (needs GOOGLE_API_KEY in .env)
-python3 -m src.evaluation.eval_grader --eval_file outputs/eval.txt
+python3 data/circuitbench100/llm_judge.py --eval_file outputs/eval.txt
 
 # 3. Syntactic validity: simulate every predicted netlist with ngspice
 python3 -m src.evaluation.eval_validity outputs/eval.txt
