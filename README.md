@@ -152,7 +152,6 @@ The models are trained on `sim_valid_filtered_index.jsonl`: 18,011 circuits that
 
 The **CircuitBench** test sets are in this repo under [`data/circuitbench100/`](data/circuitbench100/):
 - `CircuitBench100.json`: the main 100-item benchmark.
-- `test_set200.json`: a 200-item extended set.
 - the AAAI-27 version.
 
 ### How the dataset was built
