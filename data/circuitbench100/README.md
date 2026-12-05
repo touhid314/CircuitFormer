@@ -12,6 +12,12 @@ Predictions are scored by an LLM judge for topological correctness
 | `aaai2027/TestSetNew.json` | 100 | `id` (1–100), `prompt`, `ground_truth` | Version used for the AAAI-27 paper and its assertion checker: same items as `test_set.json`, but circuit 41's prompt is reworded ("Using an NMOS transistor & one resistor as load…"). `aaai2027/` also has the ID map to `ckt_…` IDs, the category of each item, test-set statistics and topology-only ground truth |
 | `test_set200.json` | 200 | `id` (`ckt_…`), `prompt`, `ground_truth` | Extended set: 99 of the 100 above + 101 more |
 
+## Structural assertion checker
+
+CircuitBench-100 includes a [structural assertion file](assertions/cktbench100_with_assertions.json)
+and [checker](assertions/assertion_checker.py). See the [checker guide](aaai2027/README_assertion_checker.md)
+for commands and scope.
+
 ## Usage
 ```bash
 python3 -m src.evaluation.eval_warm_start --model_path <ckpt> --test_file data/circuitbench100/test_set.json ...
