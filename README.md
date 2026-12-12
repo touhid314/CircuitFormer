@@ -247,13 +247,13 @@ CircuitFormer has been accepted to AAAI 2027. Until the proceedings are publishe
 ```bibtex
 @misc{islam2026circuitformer,
   title         = {{CircuitFormer}: A Circuit Language Model for Analog Topology Design from Natural Language Prompt},
-  author        = {Islam, Md Touhidul and Saha, Sujan Kumar and Farahmandi, Farimah and Tehranipoor, Mark},
+  author        = {Islam, Md Touhidul and Saha, Sujan Kumar and Farahmandi, Farimah},
   year          = {2026},
-  eprint        = {2605.05773},
+  eprint        = {2605.05773v2},
   archivePrefix = {arXiv},
   primaryClass  = {cs.AI},
   doi           = {10.48550/arXiv.2605.05773},
-  url           = {https://arxiv.org/abs/2605.05773}
+  url           = {https://arxiv.org/abs/2605.05773v2}
 }
 ```
 
